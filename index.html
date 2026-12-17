@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PigeonTrack | Digital Pigeon ID</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      min-height: 100vh;
+      color: #0f172a;
+      padding: 20px 14px 60px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      color: #f8fafc;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .brand span {
+      color: #fbbf24;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .user-badge {
+      font-size: 0.78rem;
+      background: rgba(255,255,255,0.12);
+      color: #fde68a;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .btn {
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-gold { background: #d97706; color: #fff; }
+    .btn-gold:hover { background: #b45309; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-dark:hover { background: #1e293b; }
+    .btn-light { background: #e2e8f0; color: #0f172a; }
+    .btn-light:hover { background: #cbd5e1; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+    }
+
+    /* Premium Digital ID Card (Public View) */
+    .id-card-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .id-card {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      border: 2px solid #fbbf24;
+    }
+
+    .id-header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid #fbbf24;
+    }
+
+    .id-loft {
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .id-subtitle {
+      font-size: 0.68rem;
+      color: #93c5fd;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .id-badge {
+      background: #fbbf24;
+      color: #0f172a;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .id-body {
+      padding: 20px;
+      text-align: center;
+    }
+
+    .id-photo {
+      width: 140px;
+      height: 140px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 4px solid #f1f5f9;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.15);
+      margin-bottom: 12px;
+      background: #e2e8f0;
+    }
+
+    .id-name {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #0f172a;
+      letter-spacing: 0.02em;
+    }
+
+    .id-ring {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #1d4ed8;
+      margin-top: 2px;
+      margin-bottom: 16px;
+    }
+
+    .id-details {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      text-align: left;
+      background: #f8fafc;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 16px;
+    }
+
+    .detail-item label {
+      display: block;
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .detail-item span {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .detail-full {
+      grid-column: span 2;
+    }
+
+    .id-race-title {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .id-race-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+      text-align: left;
+    }
+
+    .id-race-table th {
+      background: #e2e8f0;
+      padding: 6px;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      color: #334155;
+    }
+
+    .id-race-table td {
+      padding: 6px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .id-footer {
+      background: #f1f5f9;
+      padding: 10px 18px;
+      font-size: 0.68rem;
+      color: #475569;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Owner Selector / Admin Panel (Hidden when logged out) */
+    .admin-panel {
+      display: none;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+      margin-top: 20px;
+    }
+
+    .admin-panel.unlocked {
+      display: block;
+    }
+
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 16px;
+    }
+
+    .qr-link-box {
+      background: #eff6ff;
+      border: 1px dashed #3b82f6;
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 0.8rem;
+    }
+
+    .qr-link-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .qr-link-row input {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group.full { grid-column: 1 / -1; }
+
+    .form-group label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #475569;
+      text-transform: uppercase;
+    }
+
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    .race-edit-row {
+      display: grid;
+      grid-template-columns: 1.1fr 1.5fr 0.9fr 0.8fr 1fr auto;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    @media (max-width: 700px) {
+      .race-edit-row { grid-template-columns: 1fr 1fr; }
+    }
+
+    .pigeon-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      cursor: pointer;
+    }
+
+    .pill.active {
+      background: #1d4ed8;
+      color: #fff;
+      border-color: #1d4ed8;
+    }
+
+    /* Auth Modal (Sign In / Sign Up) */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .auth-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 390px;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+      position: relative;
+    }
+
+    .auth-close {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      background: transparent;
+      border: none;
+      font-size: 1.4rem;
+      color: #64748b;
+      cursor: pointer;
+    }
+
+    .auth-tabs {
+      display: flex;
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 18px;
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      background: transparent;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #64748b;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .auth-msg {
+      font-size: 0.78rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .auth-msg.error {
+      display: block;
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .auth-msg.success {
+      display: block;
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    /* Print Styling for ID Card */
+    @media print {
+      body { background: #fff; padding: 0; }
+      .topbar, .admin-panel, .modal-overlay { display: none !important; }
+      .id-card { box-shadow: none; border: 2px solid #000; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="brand">RACING PIGEON <span>SYSTEM</span> • Digital ID</div>
+    <div class="topbar-actions">
+      <span class="user-badge" id="userBadge" style="display:none;"></span>
+      <button class="btn btn-outline" onclick="window.print()">Print ID</button>
+      <button class="btn btn-gold" id="btnAuthTrigger">Sign In / Sign Up</button>
+      <button class="btn btn-danger" id="btnLogout" style="display:none;">Log Out</button>
+    </div>
+  </div>
+
+  <!-- PUBLIC VIEW: Digital Pigeon ID Card -->
+  <div class="id-card-wrapper">
+    <div class="id-card">
+      <div class="id-header">
+        <div>
+          <div class="id-loft" id="viewOwner">PRIMO LOFT</div>
+          <div class="id-subtitle">Official Registered Pigeon ID</div>
+        </div>
+        <div class="id-badge" id="viewRingBadge">SVRPC</div>
+      </div>
+
+      <div class="id-body">
+        <img id="viewPhoto" class="id-photo" src="https://via.placeholder.com/140?text=No+Photo" alt="Pigeon Photo" />
+        <div class="id-name" id="viewName">TANDA</div>
+        <div class="id-ring" id="viewRingFull">SVRPC • 16279-2</div>
+
+        <div class="id-details">
+          <div class="detail-item">
+            <label>Gender</label>
+            <span id="viewGender">Male</span>
+          </div>
+          <div class="detail-item">
+            <label>Hatch Date</label>
+            <span id="viewHatchDate">2026-12-01</span>
+          </div>
+          <div class="detail-item">
+            <label>Color</label>
+            <span id="viewColor">Gricelle</span>
+          </div>
+          <div class="detail-item">
+            <label>Bloodline / Breed</label>
+            <span id="viewBloodline">N/A</span>
+          </div>
+          <div class="detail-item detail-full">
+            <label>Notes</label>
+            <span id="viewNotes">—</span>
+          </div>
+        </div>
+
+        <div class="id-race-title">Race History</div>
+        <table class="id-race-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Race / Loc</th>
+              <th>Dist</th>
+              <th>Pos</th>
+            </tr>
+          </thead>
+          <tbody id="viewRaceBody">
+            <tr><td colspan="4" style="text-align:center; color:#94a3b8;">No race records yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="id-footer">
+        <span>Verified Digital Record</span>
+        <span id="viewIdTag">ID: 16279-2</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OWNER ONLY: Editor Panel -->
+  <div class="admin-panel" id="adminPanel">
+    <div class="admin-header">
+      <h3>Owner Management Panel</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-dark" id="btnNew">+ New Pigeon</button>
+        <button class="btn btn-gold" id="btnExport">⬇ Download pigeons.json (for GitHub)</button>
+      </div>
+    </div>
+
+    <div class="pigeon-pills" id="pigeonPills"></div>
+
+    <!-- Link for QRCode Monkey -->
+    <div class="qr-link-box">
+      <strong>Link para sa QRCode Monkey:</strong> (I-copy ito at i-paste sa qrcode-monkey.com)
+      <div class="qr-link-row">
+        <input type="text" id="qrUrlInput" readonly />
+        <button class="btn btn-dark" onclick="copyQrUrl()">Copy Link</button>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Pigeon Name</label>
+        <input type="text" id="inName" placeholder="" />
+      </div>
+      <div class="form-group">
+        <label>Ring Club</label>
+        <input type="text" id="inRing" placeholder="" />
+      </div>
+      <div class="form-group">
+        <label>Ring Number (Unique ID sa QR)</label>
+        <input type="text" id="inRingNum" placeholder="" />
+      </div>
+      <div class="form-group">
+        <label>Gender</label>
+        <select id="inGender">
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Hatch Date</label>
+        <input type="date" id="inHatchDate" />
+      </div>
+      <div class="form-group">
+        <label>Color</label>
+        <input type="text" id="inColor" placeholder="" />
+      </div>
+      <div class="form-group">
+        <label>Owner / Loft</label>
+        <input type="text" id="inOwner" placeholder="PRIMO LOFT" />
+      </div>
+      <div class="form-group">
+        <label>Bloodline / Breed</label>
+        <input type="text" id="inBloodline" placeholder="" />
+      </div>
+      <div class="form-group full">
+        <label>Photo Upload (Auto-compressed)</label>
+        <input type="file" id="inPhoto" accept="image/*" />
+      </div>
+      <div class="form-group full">
+        <label>Notes</label>
+        <textarea id="inNotes" rows="2" placeholder="Other details..."></textarea>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <label style="font-size:0.75rem; font-weight:800; text-transform:uppercase;">Race History</label>
+        <button class="btn btn-light" id="btnAddRace">+ Add Race</button>
+      </div>
+      <div id="raceEditor"></div>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
+      <button class="btn btn-dark" id="btnSave">Save Changes</button>
+      <button class="btn btn-danger" id="btnDelete">Delete Pigeon</button>
+    </div>
+  </div>
+</div>
+
+<!-- SIGN IN / SIGN UP MODAL -->
+<div class="modal-overlay" id="authModal">
+  <div class="auth-card">
+    <button class="auth-close" id="btnCloseModal">&times;</button>
+    <h3 style="margin-bottom:4px; font-size:1.15rem;">Owner Account</h3>
+    <p style="font-size:0.78rem; color:#64748b; margin-bottom:14px;">Mag-sign in o gumawa ng account para makapag-edit.</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabSignIn" onclick="switchAuthTab('signin')">Sign In</button>
+      <button class="auth-tab" id="tabSignUp" onclick="switchAuthTab('signup')">Sign Up</button>
+    </div>
+
+    <div class="auth-msg" id="authMsg"></div>
+
+    <!-- Sign In Form -->
+    <form class="auth-form" id="signInForm">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="loginUser" required placeholder="Ilagay ang username" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPass" required placeholder="Ilagay ang password" />
+      </div>
+      <button type="submit" class="btn btn-dark" style="padding:10px; margin-top:4px;">Sign In</button>
+    </form>
+
+    <!-- Sign Up Form -->
+    <form class="auth-form" id="signUpForm" style="display:none;">
+      <div class="form-group">
+        <label>Loft / Owner Name</label>
+        <input type="text" id="regLoft" required placeholder="hal. PRIMO LOFT" />
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="regUser" required placeholder="hal. primo_owner" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="regPass" required placeholder="Minimum 4 characters" minlength="4" />
+      </div>
+      <button type="submit" class="btn btn-gold" style="padding:10px; margin-top:4px;">Create Account</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  const USERS_KEY = "primo_loft_users";
+  const SESSION_KEY = "primo_loft_session";
+  const PIGEONS_KEY = "primo_loft_pigeons";
+
+  const fallbackData = [
+    {
+      ringNum: "",
+      name: "",
+      ring: "",
+      gender: "",
+      hatchDate: "",
+      color: "",
+      owner: "PRIMO LOFT",
+      bloodline: "",
+      notes: "",
+      photo: "",
+      races: []
+    }
+  ];
+
+  let pigeons = [];
+  let activeRingNum = "";
+  let currentPhoto = "";
+  let currentUser = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const requestedId = urlParams.get("id");
+
+  // --- AUTH LOGIC ---
+  function getUsers() {
+    return JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
+  }
+
+  function showAuthMsg(text, type) {
+    const el = document.getElementById("authMsg");
+    el.textContent = text;
+    el.className = "auth-msg " + type;
+  }
+
+  function switchAuthTab(tab) {
+    document.getElementById("authMsg").className = "auth-msg";
+    if (tab === "signin") {
+      document.getElementById("tabSignIn").classList.add("active");
+      document.getElementById("tabSignUp").classList.remove("active");
+      document.getElementById("signInForm").style.display = "flex";
+      document.getElementById("signUpForm").style.display = "none";
+    } else {
+      document.getElementById("tabSignUp").classList.add("active");
+      document.getElementById("tabSignIn").classList.remove("active");
+      document.getElementById("signUpForm").style.display = "flex";
+      document.getElementById("signInForm").style.display = "none";
+    }
+  }
+
+  function updateAuthUI() {
+    const panel = document.getElementById("adminPanel");
+    const badge = document.getElementById("userBadge");
+    const btnAuth = document.getElementById("btnAuthTrigger");
+    const btnLogout = document.getElementById("btnLogout");
+
+    if (currentUser) {
+      panel.classList.add("unlocked");
+      badge.style.display = "inline-block";
+      badge.textContent = `👤 ${currentUser.loft}`;
+      btnAuth.style.display = "none";
+      btnLogout.style.display = "inline-block";
+    } else {
+      panel.classList.remove("unlocked");
+      badge.style.display = "none";
+      btnAuth.style.display = "inline-block";
+      btnLogout.style.display = "none";
+    }
+  }
+
+  document.getElementById("btnAuthTrigger").addEventListener("click", () => {
+    document.getElementById("authModal").classList.add("open");
+  });
+
+  document.getElementById("btnCloseModal").addEventListener("click", () => {
+    document.getElementById("authModal").classList.remove("open");
+  });
+
+  document.getElementById("signUpForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const loft = document.getElementById("regLoft").value.trim();
+    const username = document.getElementById("regUser").value.trim().toLowerCase();
+    const password = document.getElementById("regPass").value;
+
+    const users = getUsers();
+    if (users.some(u => u.username === username)) {
+      return showAuthMsg("May gumagamit na ng username na ito.", "error");
+    }
+
+    users.push({ loft, username, password });
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    showAuthMsg("Account created! Pwede ka na mag-Sign In.", "success");
+    e.target.reset();
+    setTimeout(() => switchAuthTab("signin"), 1000);
+  });
+
+  document.getElementById("signInForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const username = document.getElementById("loginUser").value.trim().toLowerCase();
+    const password = document.getElementById("loginPass").value;
+
+    const users = getUsers();
+    const found = users.find(u => u.username === username && u.password === password);
+    if (!found) {
+      return showAuthMsg("Maling username o password.", "error");
+    }
+
+    currentUser = { loft: found.loft, username: found.username };
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+    document.getElementById("authModal").classList.remove("open");
+    e.target.reset();
+    updateAuthUI();
+  });
+
+  document.getElementById("btnLogout").addEventListener("click", () => {
+    currentUser = null;
+    sessionStorage.removeItem(SESSION_KEY);
+    updateAuthUI();
+  });
+
+  // --- PIGEON DATA LOGIC ---
+  async function initData() {
+    const localSaved = localStorage.getItem(PIGEONS_KEY);
+    try {
+      const res = await fetch("./pigeons.json?v=" + Date.now());
+      if (res.ok) {
+        pigeons = await res.json();
+      } else {
+        pigeons = localSaved ? JSON.parse(localSaved) : fallbackData;
+      }
+    } catch {
+      pigeons = localSaved ? JSON.parse(localSaved) : fallbackData;
+    }
+
+    if (pigeons.length === 0) pigeons = fallbackData;
+
+    const found = requestedId
+      ? pigeons.find(p => p.ringNum === requestedId)
+      : pigeons[0];
+
+    selectPigeon((found || pigeons[0]).ringNum);
+    updateAuthUI();
+  }
+
+  function selectPigeon(ringNum) {
+    const p = pigeons.find(item => item.ringNum === ringNum);
+    if (!p) return;
+    activeRingNum = p.ringNum;
+    currentPhoto = p.photo || "";
+
+    document.getElementById("viewOwner").textContent = p.owner || "PRIMO LOFT";
+    document.getElementById("viewRingBadge").textContent = p.ring || "RING";
+    document.getElementById("viewName").textContent = p.name || "UNNAMED";
+    document.getElementById("viewRingFull").textContent = `${p.ring || ""} • ${p.ringNum || ""}`;
+    document.getElementById("viewGender").textContent = p.gender || "—";
+    document.getElementById("viewHatchDate").textContent = p.hatchDate || "—";
+    document.getElementById("viewColor").textContent = p.color || "—";
+    document.getElementById("viewBloodline").textContent = p.bloodline || "—";
+    document.getElementById("viewNotes").textContent = p.notes || "—";
+    document.getElementById("viewIdTag").textContent = `ID: ${p.ringNum}`;
+    document.getElementById("viewPhoto").src = p.photo || "https://via.placeholder.com/140?text=No+Photo";
+
+    const raceBody = document.getElementById("viewRaceBody");
+    if (!p.races || p.races.length === 0) {
+      raceBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#94a3b8;">No race records yet.</td></tr>`;
+    } else {
+      raceBody.innerHTML = p.races.map(r => `
+        <tr>
+          <td>${r.date || "-"}</td>
+          <td>${r.location || "-"}</td>
+          <td>${r.distance || "-"}</td>
+          <td><strong>${r.position || "-"}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("inName").value = p.name || "";
+    document.getElementById("inRing").value = p.ring || "";
+    document.getElementById("inRingNum").value = p.ringNum || "";
+    document.getElementById("inGender").value = p.gender || "Male";
+    document.getElementById("inHatchDate").value = p.hatchDate || "";
+    document.getElementById("inColor").value = p.color || "";
+    document.getElementById("inOwner").value = p.owner || (currentUser ? currentUser.loft : "");
+    document.getElementById("inBloodline").value = p.bloodline || "";
+    document.getElementById("inNotes").value = p.notes || "";
+
+    const baseUrl = window.location.origin + window.location.pathname;
+    document.getElementById("qrUrlInput").value = `${baseUrl}?id=${encodeURIComponent(p.ringNum)}`;
+
+    renderRaceEditor(p.races || []);
+    renderPills();
+  }
+
+  function renderPills() {
+    const container = document.getElementById("pigeonPills");
+    container.innerHTML = pigeons.map(p => `
+      <button class="pill ${p.ringNum === activeRingNum ? 'active' : ''}" onclick="selectPigeon('${p.ringNum}')">
+        ${p.name} (${p.ringNum})
+      </button>
+    `).join("");
+  }
+
+  function renderRaceEditor(races) {
+    const el = document.getElementById("raceEditor");
+    el.innerHTML = "";
+    races.forEach(r => addRaceEditRow(r));
+  }
+
+  function addRaceEditRow(r = { date: "", location: "", distance: "", position: "", remarks: "" }) {
+    const div = document.createElement("div");
+    div.className = "race-edit-row";
+    div.innerHTML = `
+      <input type="date" class="re-date" value="${r.date || ""}">
+      <input type="text" class="re-loc" placeholder="Race / Location" value="${r.location || ""}">
+      <input type="text" class="re-dist" placeholder="Distance" value="${r.distance || ""}">
+      <input type="text" class="re-pos" placeholder="Pos" value="${r.position || ""}">
+      <input type="text" class="re-rem" placeholder="Remarks" value="${r.remarks || ""}">
+      <button class="btn btn-danger" onclick="this.parentElement.remove()">×</button>
+    `;
+    document.getElementById("raceEditor").appendChild(div);
+  }
+
+  document.getElementById("btnAddRace").addEventListener("click", () => addRaceEditRow());
+
+  document.getElementById("inPhoto").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const max = 350;
+        let w = img.width, h = img.height;
+        if (w > h && w > max) { h *= max / w; w = max; }
+        else if (h > max) { w *= max / h; h = max; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        currentPhoto = canvas.toDataURL("image/jpeg", 0.72);
+        document.getElementById("viewPhoto").src = currentPhoto;
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById("btnSave").addEventListener("click", () => {
+    if (!currentUser) return alert("Kailangan naka-Sign In ka muna.");
+    const ringNum = document.getElementById("inRingNum").value.trim();
+    if (!ringNum) return alert("Kailangan ng Ring Number!");
+
+    const races = [];
+    document.querySelectorAll(".race-edit-row").forEach(row => {
+      races.push({
+        date: row.querySelector(".re-date").value,
+        location: row.querySelector(".re-loc").value,
+        distance: row.querySelector(".re-dist").value,
+        position: row.querySelector(".re-pos").value,
+        remarks: row.querySelector(".re-rem").value
+      });
+    });
+
+    const data = {
+      ringNum,
+      name: document.getElementById("inName").value.trim() || "UNNAMED",
+      ring: document.getElementById("inRing").value.trim() || "RING",
+      gender: document.getElementById("inGender").value,
+      hatchDate: document.getElementById("inHatchDate").value,
+      color: document.getElementById("inColor").value.trim(),
+      owner: document.getElementById("inOwner").value.trim() || currentUser.loft,
+      bloodline: document.getElementById("inBloodline").value.trim(),
+      notes: document.getElementById("inNotes").value.trim(),
+      photo: currentPhoto,
+      races
+    };
+
+    const idx = pigeons.findIndex(p => p.ringNum === activeRingNum);
+    if (idx > -1) pigeons[idx] = data;
+    else pigeons.push(data);
+
+    localStorage.setItem(PIGEONS_KEY, JSON.stringify(pigeons));
+    selectPigeon(ringNum);
+    alert("Na-save na! Pindutin ang 'Download pigeons.json' para i-upload sa GitHub.");
+  });
+
+  document.getElementById("btnNew").addEventListener("click", () => {
+    activeRingNum = "";
+    currentPhoto = "";
+    document.getElementById("inName").value = "";
+    document.getElementById("inRing").value = "SVRPC";
+    document.getElementById("inRingNum").value = "";
+    document.getElementById("inOwner").value = currentUser ? currentUser.loft : "PRIMO LOFT";
+    document.getElementById("inColor").value = "";
+    document.getElementById("inBloodline").value = "";
+    document.getElementById("inNotes").value = "";
+    renderRaceEditor([]);
+    document.getElementById("inName").focus();
+  });
+
+  document.getElementById("btnDelete").addEventListener("click", () => {
+    if (!currentUser) return alert("Kailangan naka-Sign In ka muna.");
+    if (!confirm("Burahin ang kalapati na ito?")) return;
+    pigeons = pigeons.filter(p => p.ringNum !== activeRingNum);
+    localStorage.setItem(PIGEONS_KEY, JSON.stringify(pigeons));
+    if (pigeons.length > 0) selectPigeon(pigeons[0].ringNum);
+  });
+
+  document.getElementById("btnExport").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(pigeons, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "pigeons.json";
+    a.click();
+  });
+
+  function copyQrUrl() {
+    const input = document.getElementById("qrUrlInput");
+    input.select();
+    navigator.clipboard.writeText(input.value);
+    alert("Na-copy na ang link! I-paste mo na ito sa QRCode Monkey.");
+  }
+
+  initData();
+</script>
+</body>
+</html>
