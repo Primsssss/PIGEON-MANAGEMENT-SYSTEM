@@ -43,12 +43,13 @@
     }
 
     .brand-thumb {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
       object-fit: cover;
       border: 1.5px solid #fbbf24;
-      background: #0f172a;
+      background: #050811;
+      flex-shrink: 0;
     }
 
     .brand {
@@ -118,7 +119,7 @@
       max-width: 400px;
       background: #ffffff;
       border-radius: 22px;
-      padding: 26px 22px 24px;
+      padding: 24px 22px;
       box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5);
       border: 2px solid #fbbf24;
       text-align: center;
@@ -129,30 +130,24 @@
       border-radius: 16px;
       padding: 12px;
       margin-bottom: 16px;
-      border: 1px solid #1e293b;
+      border: 1.5px solid #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
     }
 
     .full-logo-img {
       width: 100%;
-      max-height: 250px;
-      object-fit: contain;
+      max-width: 280px;
+      height: auto;
       border-radius: 12px;
       display: block;
-      margin: 0 auto;
-    }
-
-    .portal-title {
-      font-size: 1.2rem;
-      font-weight: 900;
-      color: #0f172a;
-      letter-spacing: 0.02em;
     }
 
     .portal-sub {
       font-size: 0.78rem;
       color: #64748b;
-      margin-top: 4px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       line-height: 1.4;
     }
 
@@ -207,6 +202,7 @@
       padding: 8px 10px;
       border-radius: 8px;
       display: none;
+      margin-bottom: 10px;
     }
 
     .auth-msg.error {
@@ -478,10 +474,10 @@
   <div class="topbar">
     <div class="brand-wrap" id="brandHome" title="Logo & Log In">
       <img
+        id="topLogoImg"
         src="./kalapatids-logo.jpg"
         alt="Kalapatids Logo"
         class="brand-thumb"
-        onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22><rect width=%2264%22 height=%2264%22 fill=%22%230f172a%22/><text x=%2250%25%22 y=%2255%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23fbbf24%22 font-size=%2224%22 font-family=%22sans-serif%22 font-weight=%22bold%22>K</text></svg>'"
       />
       <div class="brand">KALAPATIDS <span>ID SYSTEM</span></div>
     </div>
@@ -497,14 +493,13 @@
     <div class="portal-card">
       <div class="full-logo-frame">
         <img
+          id="mainLogoImg"
           src="./kalapatids-logo.jpg"
           alt="Kalapatids ID System Logo"
           class="full-logo-img"
-          onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22240%22><rect width=%22400%22 height=%22240%22 fill=%22%23050811%22/><text x=%2250%25%22 y=%2246%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23fbbf24%22 font-size=%2228%22 font-family=%22sans-serif%22 font-weight=%22bold%22>KALAPATIDS</text><text x=%2250%25%22 y=%2262%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23ffffff%22 font-size=%2216%22 font-family=%22sans-serif%22>ID SYSTEM</text></svg>'"
         />
       </div>
 
-      <div class="portal-title">KALAPATIDS <span>ID SYSTEM</span></div>
       <p class="portal-sub">
         Lalabas lang ang ID ng kalapati kapag na-scan ang QR code nito. Mag-log in sa ibaba para sa owner.
       </p>
@@ -541,7 +536,7 @@
       </div>
 
       <div class="id-body">
-        <img id="viewPhoto" class="id-photo" src="https://via.placeholder.com/140?text=No+Photo" alt="Pigeon Photo" />
+        <img id="viewPhoto" class="id-photo" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><rect width='140' height='140' fill='%23e2e8f0'/><text x='50%25' y='52%25' dominant-baseline='middle' text-anchor='middle' fill='%2364748b' font-size='14' font-family='sans-serif' font-weight='bold'>NO PHOTO</text></svg>" alt="Pigeon Photo" />
         <div class="id-name" id="viewName">TANDA</div>
         <div class="id-ring" id="viewRingFull">SVRPC • 16279-2</div>
 
@@ -681,6 +676,41 @@
 
   const SESSION_KEY = "primo_loft_session";
   const PIGEONS_KEY = "primo_loft_pigeons";
+
+  // Built-in fallback logo so there is NEVER a broken image icon
+  const FALLBACK_LOGO = "data:image/svg+xml;utf8," + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420">
+      <rect width="420" height="420" rx="28" fill="#050811"/>
+      <circle cx="210" cy="185" r="132" fill="#0f172a" stroke="#fbbf24" stroke-width="8"/>
+      <path d="M145 215 Q185 135 265 148 Q245 190 210 212 Q245 212 275 195 Q245 245 170 245 Z" fill="#f8fafc"/>
+      <circle cx="235" cy="164" r="6" fill="#0f172a"/>
+      <polygon points="265,148 286,154 265,162" fill="#fbbf24"/>
+      <rect x="34" y="268" width="352" height="62" rx="10" fill="#dc2626" stroke="#ffffff" stroke-width="4"/>
+      <text x="210" y="309" text-anchor="middle" fill="#ffffff" font-family="Arial Black, sans-serif" font-size="34" font-weight="900">KALAPATIDS</text>
+      <text x="210" y="358" text-anchor="middle" fill="#fbbf24" font-family="Arial, sans-serif" font-size="18" font-weight="800" letter-spacing="4">ID SYSTEM</text>
+    </svg>
+  `);
+
+  const NO_PHOTO_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="140" height="140">
+      <rect width="140" height="140" fill="#e2e8f0"/>
+      <text x="70" y="74" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="14" font-weight="bold">NO PHOTO</text>
+    </svg>
+  `);
+
+  function attachLogoFallback(imgEl) {
+    imgEl.addEventListener("error", () => {
+      if (imgEl.dataset.fallbackApplied) return;
+      imgEl.dataset.fallbackApplied = "1";
+      imgEl.src = FALLBACK_LOGO;
+    });
+  }
+
+  attachLogoFallback(document.getElementById("topLogoImg"));
+  attachLogoFallback(document.getElementById("mainLogoImg"));
+  document.getElementById("viewPhoto").addEventListener("error", (e) => {
+    e.currentTarget.src = NO_PHOTO_SVG;
+  });
 
   const fallbackData = [
     {
@@ -827,7 +857,7 @@
     document.getElementById("viewBloodline").textContent = p.bloodline || "—";
     document.getElementById("viewNotes").textContent = p.notes || "—";
     document.getElementById("viewIdTag").textContent = `ID: ${p.ringNum}`;
-    document.getElementById("viewPhoto").src = p.photo || "https://via.placeholder.com/140?text=No+Photo";
+    document.getElementById("viewPhoto").src = p.photo || NO_PHOTO_SVG;
 
     const raceBody = document.getElementById("viewRaceBody");
     if (!p.races || p.races.length === 0) {
