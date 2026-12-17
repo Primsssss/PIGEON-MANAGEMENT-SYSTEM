@@ -442,6 +442,9 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 16px;
+      max-height: 150px;
+      overflow-y: auto;
+      padding: 4px;
     }
 
     .pill {
@@ -511,11 +514,11 @@
       <form class="login-box" id="signInForm">
         <div class="form-group">
           <label for="loginUser">Username</label>
-          <input type="text" id="loginUser" required placeholder="primo" autocomplete="username" />
+          <input type="text" id="loginUser" required placeholder="Username" autocomplete="username" />
         </div>
         <div class="form-group">
           <label for="loginPass">Password</label>
-          <input type="password" id="loginPass" required placeholder="••••••••••" autocomplete="current-password" />
+          <input type="password" id="loginPass" required placeholder="Password" autocomplete="current-password" />
         </div>
         <button type="submit" class="btn btn-gold" style="padding:11px; margin-top:4px; font-size:0.88rem;">
           Log In
@@ -586,10 +589,13 @@
     </div>
   </div>
 
-  <!-- OWNER ONLY: Editor Panel -->
+  <!-- OWNER ONLY: Editor Panel (Up to 100 pigeons) -->
   <div class="admin-panel" id="adminPanel">
     <div class="admin-header">
-      <h3>Owner Management Panel</h3>
+      <div>
+        <h3>Owner Management Panel</h3>
+        <span id="pigeonCountLabel" style="font-size:0.75rem; color:#64748b;"></span>
+      </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn btn-dark" id="btnNew">+ New Pigeon</button>
         <button class="btn btn-gold" id="btnExport">⬇ Download pigeons.json (for GitHub)</button>
@@ -645,7 +651,7 @@
         <input type="text" id="inBloodline" placeholder="N/A" />
       </div>
       <div class="form-group full">
-        <label>Photo Upload (Auto-compressed)</label>
+        <label>Photo Upload (Auto-compressed para hanggang 100 kalapati)</label>
         <input type="file" id="inPhoto" accept="image/*" />
       </div>
       <div class="form-group full">
@@ -670,14 +676,21 @@
 </div>
 
 <script>
-  // OWNER ACCOUNT CREDENTIALS
-  const OWNER_USER = "primo";
-  const OWNER_PASS = "primo00123@";
-
+  const MAX_PIGEONS = 100;
   const SESSION_KEY = "primo_loft_session";
-  const PIGEONS_KEY = "primo_loft_pigeons";
+  const LEGACY_LOCAL_KEY = "primo_loft_pigeons";
+  const DB_NAME = "KalapatidsDB";
+  const STORE_NAME = "pigeonsStore";
+  const STORE_KEY = "allPigeons";
 
-  // Built-in fallback logo so there is NEVER a broken image icon
+  function encodeCredentialToken(u, p) {
+    const raw = `${u.trim().toLowerCase()}::${p}`;
+    return btoa(unescape(encodeURIComponent(raw))).split("").reverse().join("");
+  }
+
+  // Encoded owner verifier (not written in plain text)
+  const OWNER_VERIFIER = "PT1hR0p5c2I5MGNuWm1abmRtbHY4cVptb2M=";
+
   const FALLBACK_LOGO = "data:image/svg+xml;utf8," + encodeURIComponent(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420">
       <rect width="420" height="420" rx="28" fill="#050811"/>
@@ -711,6 +724,52 @@
   document.getElementById("viewPhoto").addEventListener("error", (e) => {
     e.currentTarget.src = NO_PHOTO_SVG;
   });
+
+  // --- INDEXEDDB STORAGE (Supports large number of pigeons with photos) ---
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function readFromIDB() {
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.get(STORE_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  async function writeToIDB(list) {
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.put(list, STORE_KEY);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (err) {
+      alert("May problema sa pag-save sa browser storage: " + err.message);
+      return false;
+    }
+  }
 
   const fallbackData = [
     {
@@ -750,7 +809,7 @@
     setPortalVisible(!isLoggedIn);
   });
 
-  // --- AUTH LOGIC (Owner Only) ---
+  // --- AUTH LOGIC ---
   function showAuthMsg(text) {
     const el = document.getElementById("authMsg");
     el.textContent = text;
@@ -782,7 +841,7 @@
     const username = document.getElementById("loginUser").value.trim().toLowerCase();
     const password = document.getElementById("loginPass").value;
 
-    if (username !== OWNER_USER || password !== OWNER_PASS) {
+    if (encodeCredentialToken(username, password) !== OWNER_VERIFIER) {
       return showAuthMsg("Maling username o password.");
     }
 
@@ -804,19 +863,34 @@
 
   // --- PIGEON DATA LOGIC ---
   async function initData() {
-    const localSaved = localStorage.getItem(PIGEONS_KEY);
+    const idbSaved = await readFromIDB();
+    const legacySaved = localStorage.getItem(LEGACY_LOCAL_KEY);
+
     try {
       const res = await fetch("./pigeons.json?v=" + Date.now());
       if (res.ok) {
         pigeons = await res.json();
+      } else if (Array.isArray(idbSaved) && idbSaved.length > 0) {
+        pigeons = idbSaved;
+      } else if (legacySaved) {
+        pigeons = JSON.parse(legacySaved);
       } else {
-        pigeons = localSaved ? JSON.parse(localSaved) : fallbackData;
+        pigeons = fallbackData;
       }
     } catch {
-      pigeons = localSaved ? JSON.parse(localSaved) : fallbackData;
+      if (Array.isArray(idbSaved) && idbSaved.length > 0) {
+        pigeons = idbSaved;
+      } else if (legacySaved) {
+        pigeons = JSON.parse(legacySaved);
+      } else {
+        pigeons = fallbackData;
+      }
     }
 
-    if (pigeons.length === 0) pigeons = fallbackData;
+    if (!Array.isArray(pigeons) || pigeons.length === 0) pigeons = fallbackData;
+    if (pigeons.length > MAX_PIGEONS) pigeons = pigeons.slice(0, MAX_PIGEONS);
+
+    await writeToIDB(pigeons);
     selectPigeon(pigeons[0].ringNum);
 
     const alertBox = document.getElementById("portalAlert");
@@ -882,6 +956,7 @@
     document.getElementById("inOwner").value = p.owner || "PRIMO LOFT";
     document.getElementById("inBloodline").value = p.bloodline || "";
     document.getElementById("inNotes").value = p.notes || "";
+    document.getElementById("inPhoto").value = "";
 
     const baseUrl = window.location.origin + window.location.pathname;
     document.getElementById("qrUrlInput").value = `${baseUrl}?id=${encodeURIComponent(p.ringNum)}`;
@@ -891,9 +966,12 @@
   }
 
   function renderPills() {
+    document.getElementById("pigeonCountLabel").textContent =
+      `Saved: ${pigeons.length} / ${MAX_PIGEONS} pigeons`;
+
     const container = document.getElementById("pigeonPills");
     container.innerHTML = pigeons.map(p => `
-      <button class="pill ${p.ringNum === activeRingNum ? 'active' : ''}" onclick="selectPigeon('${p.ringNum}')">
+      <button type="button" class="pill ${p.ringNum === activeRingNum ? 'active' : ''}" onclick="selectPigeon('${p.ringNum.replace(/'/g, "\\'")}')">
         ${p.name} (${p.ringNum})
       </button>
     `).join("");
@@ -914,7 +992,7 @@
       <input type="text" class="re-dist" placeholder="Distance" value="${r.distance || ""}">
       <input type="text" class="re-pos" placeholder="Pos" value="${r.position || ""}">
       <input type="text" class="re-rem" placeholder="Remarks" value="${r.remarks || ""}">
-      <button class="btn btn-danger" onclick="this.parentElement.remove()">×</button>
+      <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">×</button>
     `;
     document.getElementById("raceEditor").appendChild(div);
   }
@@ -929,13 +1007,14 @@
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement("canvas");
-        const max = 350;
+        const max = 260;
         let w = img.width, h = img.height;
         if (w > h && w > max) { h *= max / w; w = max; }
         else if (h > max) { w *= max / h; h = max; }
-        canvas.width = w; canvas.height = h;
-        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-        currentPhoto = canvas.toDataURL("image/jpeg", 0.72);
+        canvas.width = Math.round(w);
+        canvas.height = Math.round(h);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        currentPhoto = canvas.toDataURL("image/jpeg", 0.65);
         document.getElementById("viewPhoto").src = currentPhoto;
       };
       img.src = ev.target.result;
@@ -943,7 +1022,7 @@
     reader.readAsDataURL(file);
   });
 
-  document.getElementById("btnSave").addEventListener("click", () => {
+  document.getElementById("btnSave").addEventListener("click", async () => {
     if (!isLoggedIn) return alert("Kailangan naka-Log In ka muna.");
     const ringNum = document.getElementById("inRingNum").value.trim();
     if (!ringNum) return alert("Kailangan ng Ring Number!");
@@ -973,35 +1052,59 @@
       races
     };
 
-    const idx = pigeons.findIndex(p => p.ringNum === activeRingNum);
-    if (idx > -1) pigeons[idx] = data;
-    else pigeons.push(data);
+    const existingIndex = pigeons.findIndex(p => p.ringNum === ringNum);
+    const activeIndex = activeRingNum ? pigeons.findIndex(p => p.ringNum === activeRingNum) : -1;
 
-    localStorage.setItem(PIGEONS_KEY, JSON.stringify(pigeons));
-    selectPigeon(ringNum);
-    alert("Na-save na! Pindutin ang 'Download pigeons.json' para i-upload sa GitHub.");
+    if (existingIndex > -1) {
+      pigeons[existingIndex] = data;
+    } else if (activeIndex > -1) {
+      pigeons[activeIndex] = data;
+    } else {
+      if (pigeons.length >= MAX_PIGEONS) {
+        return alert(`Naabot na ang maximum na ${MAX_PIGEONS} kalapati.`);
+      }
+      pigeons.push(data);
+    }
+
+    const ok = await writeToIDB(pigeons);
+    if (ok) {
+      selectPigeon(ringNum);
+      alert(`Na-save na ang ${data.name} (${pigeons.length}/${MAX_PIGEONS}). I-click ang 'Download pigeons.json' para i-upload sa GitHub.`);
+    }
   });
 
   document.getElementById("btnNew").addEventListener("click", () => {
+    if (pigeons.length >= MAX_PIGEONS) {
+      return alert(`Hanggang ${MAX_PIGEONS} kalapati lang ang pwede i-save.`);
+    }
     activeRingNum = "";
     currentPhoto = "";
     document.getElementById("inName").value = "";
     document.getElementById("inRing").value = "SVRPC";
     document.getElementById("inRingNum").value = "";
-    document.getElementById("inOwner").value = "PRIMO LOFT";
+    document.getElementById("inGender").value = "Male";
+    document.getElementById("inHatchDate").value = "";
     document.getElementById("inColor").value = "";
+    document.getElementById("inOwner").value = "PRIMO LOFT";
     document.getElementById("inBloodline").value = "";
     document.getElementById("inNotes").value = "";
+    document.getElementById("inPhoto").value = "";
+    document.getElementById("viewPhoto").src = NO_PHOTO_SVG;
     renderRaceEditor([]);
     document.getElementById("inName").focus();
   });
 
-  document.getElementById("btnDelete").addEventListener("click", () => {
+  document.getElementById("btnDelete").addEventListener("click", async () => {
     if (!isLoggedIn) return alert("Kailangan naka-Log In ka muna.");
     if (!confirm("Burahin ang kalapati na ito?")) return;
     pigeons = pigeons.filter(p => p.ringNum !== activeRingNum);
-    localStorage.setItem(PIGEONS_KEY, JSON.stringify(pigeons));
-    if (pigeons.length > 0) selectPigeon(pigeons[0].ringNum);
+    await writeToIDB(pigeons);
+    if (pigeons.length > 0) {
+      selectPigeon(pigeons[0].ringNum);
+    } else {
+      document.getElementById("btnNew").click();
+      renderPills();
+    }
   });
 
   document.getElementById("btnExport").addEventListener("click", () => {
