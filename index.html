@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PigeonTrack | Digital Pigeon ID</title>
+  <title>KALAPATIDS • ID System</title>
   <style>
     * {
       box-sizing: border-box;
@@ -17,6 +17,61 @@
       min-height: 100vh;
       color: #0f172a;
       padding: 20px 14px 60px;
+    }
+
+    /* Splash Screen First View on Scan */
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: radial-gradient(circle at top, #1e293b 0%, #050811 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: #ffffff;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    .splash-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-logo {
+      width: min(290px, 78vw);
+      height: auto;
+      border-radius: 18px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.7), 0 0 28px rgba(251, 191, 36, 0.25);
+      margin-bottom: 18px;
+      animation: splashPop 0.55s ease out;
+    }
+
+    @keyframes splashPop {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .splash-status {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      letter-spacing: 0.04em;
+      margin-bottom: 16px;
+    }
+
+    .splash-btn {
+      background: #fbbf24;
+      color: #0f172a;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(251, 191, 36, 0.35);
     }
 
     .container {
@@ -35,8 +90,22 @@
       gap: 10px;
     }
 
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-thumb {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1.5px solid #fbbf24;
+    }
+
     .brand {
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       font-weight: 800;
       letter-spacing: 0.02em;
     }
@@ -351,7 +420,7 @@
       border-color: #1d4ed8;
     }
 
-    /* Auth Modal (Sign In / Sign Up) */
+    /* Auth Modal (Owner Log In Only) */
     .modal-overlay {
       display: none;
       position: fixed;
@@ -371,7 +440,7 @@
     .auth-card {
       background: #ffffff;
       width: 100%;
-      max-width: 390px;
+      max-width: 370px;
       border-radius: 16px;
       padding: 24px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
@@ -389,36 +458,11 @@
       cursor: pointer;
     }
 
-    .auth-tabs {
-      display: flex;
-      background: #f1f5f9;
-      border-radius: 10px;
-      padding: 4px;
-      margin-bottom: 18px;
-    }
-
-    .auth-tab {
-      flex: 1;
-      padding: 8px;
-      border: none;
-      background: transparent;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #64748b;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-
-    .auth-tab.active {
-      background: #ffffff;
-      color: #0f172a;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-    }
-
     .auth-form {
       display: flex;
       flex-direction: column;
       gap: 12px;
+      margin-top: 10px;
     }
 
     .auth-msg {
@@ -434,30 +478,34 @@
       color: #b91c1c;
     }
 
-    .auth-msg.success {
-      display: block;
-      background: #dcfce7;
-      color: #15803d;
-    }
-
     /* Print Styling for ID Card */
     @media print {
       body { background: #fff; padding: 0; }
-      .topbar, .admin-panel, .modal-overlay { display: none !important; }
+      .splash-screen, .topbar, .admin-panel, .modal-overlay { display: none !important; }
       .id-card { box-shadow: none; border: 2px solid #000; }
     }
   </style>
 </head>
 <body>
 
+<!-- FIRST VIEW ON SCAN: KALAPATIDS ID SYSTEM LOGO -->
+<div class="splash-screen" id="splashScreen">
+  <img src="./kalapatids-logo.jpg" alt="Kalapatids ID System" class="splash-logo" />
+  <div class="splash-status" id="splashStatus">Loading Pigeon ID Record...</div>
+  <button type="button" class="splash-btn" id="btnEnterId">View ID Card</button>
+</div>
+
 <div class="container">
   <!-- Top Bar -->
   <div class="topbar">
-    <div class="brand">RACING PIGEON <span>SYSTEM</span> • Digital ID</div>
+    <div class="brand-wrap">
+      <img src="./kalapatids-logo.jpg" alt="Kalapatids Logo" class="brand-thumb" />
+      <div class="brand">KALAPATIDS <span>ID SYSTEM</span></div>
+    </div>
     <div class="topbar-actions">
       <span class="user-badge" id="userBadge" style="display:none;"></span>
       <button class="btn btn-outline" onclick="window.print()">Print ID</button>
-      <button class="btn btn-gold" id="btnAuthTrigger">Sign In / Sign Up</button>
+      <button class="btn btn-gold" id="btnAuthTrigger">Owner Log In</button>
       <button class="btn btn-danger" id="btnLogout" style="display:none;">Log Out</button>
     </div>
   </div>
@@ -468,7 +516,7 @@
       <div class="id-header">
         <div>
           <div class="id-loft" id="viewOwner">PRIMO LOFT</div>
-          <div class="id-subtitle">Official Registered Pigeon ID</div>
+          <div class="id-subtitle">Kalapatids Official Pigeon ID</div>
         </div>
         <div class="id-badge" id="viewRingBadge">SVRPC</div>
       </div>
@@ -489,7 +537,7 @@
           </div>
           <div class="detail-item">
             <label>Color</label>
-            <span id="viewColor">Gricelle</span>
+            <span id="viewColor">Grizzle</span>
           </div>
           <div class="detail-item">
             <label>Bloodline / Breed</label>
@@ -518,7 +566,7 @@
       </div>
 
       <div class="id-footer">
-        <span>Verified Digital Record</span>
+        <span>Kalapatids Verified Record</span>
         <span id="viewIdTag">ID: 16279-2</span>
       </div>
     </div>
@@ -549,15 +597,15 @@
     <div class="form-grid">
       <div class="form-group">
         <label>Pigeon Name</label>
-        <input type="text" id="inName" placeholder="" />
+        <input type="text" id="inName" placeholder="TANDA" />
       </div>
       <div class="form-group">
         <label>Ring Club</label>
-        <input type="text" id="inRing" placeholder="" />
+        <input type="text" id="inRing" placeholder="SVRPC" />
       </div>
       <div class="form-group">
         <label>Ring Number (Unique ID sa QR)</label>
-        <input type="text" id="inRingNum" placeholder="" />
+        <input type="text" id="inRingNum" placeholder="16279-2" />
       </div>
       <div class="form-group">
         <label>Gender</label>
@@ -572,7 +620,7 @@
       </div>
       <div class="form-group">
         <label>Color</label>
-        <input type="text" id="inColor" placeholder="" />
+        <input type="text" id="inColor" placeholder="Grizzle" />
       </div>
       <div class="form-group">
         <label>Owner / Loft</label>
@@ -580,7 +628,7 @@
       </div>
       <div class="form-group">
         <label>Bloodline / Breed</label>
-        <input type="text" id="inBloodline" placeholder="" />
+        <input type="text" id="inBloodline" placeholder="N/A" />
       </div>
       <div class="form-group full">
         <label>Photo Upload (Auto-compressed)</label>
@@ -607,21 +655,15 @@
   </div>
 </div>
 
-<!-- SIGN IN / SIGN UP MODAL -->
+<!-- OWNER LOG IN MODAL ONLY -->
 <div class="modal-overlay" id="authModal">
   <div class="auth-card">
     <button class="auth-close" id="btnCloseModal">&times;</button>
-    <h3 style="margin-bottom:4px; font-size:1.15rem;">Owner Account</h3>
-    <p style="font-size:0.78rem; color:#64748b; margin-bottom:14px;">Mag-sign in o gumawa ng account para makapag-edit.</p>
-
-    <div class="auth-tabs">
-      <button class="auth-tab active" id="tabSignIn" onclick="switchAuthTab('signin')">Sign In</button>
-      <button class="auth-tab" id="tabSignUp" onclick="switchAuthTab('signup')">Sign Up</button>
-    </div>
+    <h3 style="margin-bottom:4px; font-size:1.15rem;">Owner Log In</h3>
+    <p style="font-size:0.78rem; color:#64748b; margin-bottom:12px;">Para sa may-ari lang ng PRIMO LOFT.</p>
 
     <div class="auth-msg" id="authMsg"></div>
 
-    <!-- Sign In Form -->
     <form class="auth-form" id="signInForm">
       <div class="form-group">
         <label>Username</label>
@@ -631,43 +673,29 @@
         <label>Password</label>
         <input type="password" id="loginPass" required placeholder="Ilagay ang password" />
       </div>
-      <button type="submit" class="btn btn-dark" style="padding:10px; margin-top:4px;">Sign In</button>
-    </form>
-
-    <!-- Sign Up Form -->
-    <form class="auth-form" id="signUpForm" style="display:none;">
-      <div class="form-group">
-        <label>Loft / Owner Name</label>
-        <input type="text" id="regLoft" required placeholder="hal. PRIMO LOFT" />
-      </div>
-      <div class="form-group">
-        <label>Username</label>
-        <input type="text" id="regUser" required placeholder="hal. primo_owner" />
-      </div>
-      <div class="form-group">
-        <label>Password</label>
-        <input type="password" id="regPass" required placeholder="Minimum 4 characters" minlength="4" />
-      </div>
-      <button type="submit" class="btn btn-gold" style="padding:10px; margin-top:4px;">Create Account</button>
+      <button type="submit" class="btn btn-dark" style="padding:10px; margin-top:4px;">Log In</button>
     </form>
   </div>
 </div>
 
 <script>
-  const USERS_KEY = "primo_loft_users";
+  // OWNER ACCOUNT CREDENTIALS
+  const OWNER_USER = "primo";
+  const OWNER_PASS = "primo00123@";
+
   const SESSION_KEY = "primo_loft_session";
   const PIGEONS_KEY = "primo_loft_pigeons";
 
   const fallbackData = [
     {
-      ringNum: "",
-      name: "",
-      ring: "",
-      gender: "",
-      hatchDate: "",
-      color: "",
+      ringNum: "16279-2",
+      name: "TANDA",
+      ring: "SVRPC",
+      gender: "Male",
+      hatchDate: "2026-12-01",
+      color: "Grizzle",
       owner: "PRIMO LOFT",
-      bloodline: "",
+      bloodline: "N/A",
       notes: "",
       photo: "",
       races: []
@@ -677,35 +705,22 @@
   let pigeons = [];
   let activeRingNum = "";
   let currentPhoto = "";
-  let currentUser = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+  let isLoggedIn = sessionStorage.getItem(SESSION_KEY) === "true";
 
   const urlParams = new URLSearchParams(window.location.search);
   const requestedId = urlParams.get("id");
 
-  // --- AUTH LOGIC ---
-  function getUsers() {
-    return JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
+  function hideSplash() {
+    document.getElementById("splashScreen").classList.add("hidden");
   }
 
-  function showAuthMsg(text, type) {
+  document.getElementById("btnEnterId").addEventListener("click", hideSplash);
+
+  // --- AUTH LOGIC (Owner Only) ---
+  function showAuthMsg(text) {
     const el = document.getElementById("authMsg");
     el.textContent = text;
-    el.className = "auth-msg " + type;
-  }
-
-  function switchAuthTab(tab) {
-    document.getElementById("authMsg").className = "auth-msg";
-    if (tab === "signin") {
-      document.getElementById("tabSignIn").classList.add("active");
-      document.getElementById("tabSignUp").classList.remove("active");
-      document.getElementById("signInForm").style.display = "flex";
-      document.getElementById("signUpForm").style.display = "none";
-    } else {
-      document.getElementById("tabSignUp").classList.add("active");
-      document.getElementById("tabSignIn").classList.remove("active");
-      document.getElementById("signUpForm").style.display = "flex";
-      document.getElementById("signInForm").style.display = "none";
-    }
+    el.className = "auth-msg error";
   }
 
   function updateAuthUI() {
@@ -714,10 +729,10 @@
     const btnAuth = document.getElementById("btnAuthTrigger");
     const btnLogout = document.getElementById("btnLogout");
 
-    if (currentUser) {
+    if (isLoggedIn) {
       panel.classList.add("unlocked");
       badge.style.display = "inline-block";
-      badge.textContent = `👤 ${currentUser.loft}`;
+      badge.textContent = "👤 PRIMO LOFT";
       btnAuth.style.display = "none";
       btnLogout.style.display = "inline-block";
     } else {
@@ -729,6 +744,7 @@
   }
 
   document.getElementById("btnAuthTrigger").addEventListener("click", () => {
+    document.getElementById("authMsg").className = "auth-msg";
     document.getElementById("authModal").classList.add("open");
   });
 
@@ -736,44 +752,24 @@
     document.getElementById("authModal").classList.remove("open");
   });
 
-  document.getElementById("signUpForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const loft = document.getElementById("regLoft").value.trim();
-    const username = document.getElementById("regUser").value.trim().toLowerCase();
-    const password = document.getElementById("regPass").value;
-
-    const users = getUsers();
-    if (users.some(u => u.username === username)) {
-      return showAuthMsg("May gumagamit na ng username na ito.", "error");
-    }
-
-    users.push({ loft, username, password });
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    showAuthMsg("Account created! Pwede ka na mag-Sign In.", "success");
-    e.target.reset();
-    setTimeout(() => switchAuthTab("signin"), 1000);
-  });
-
   document.getElementById("signInForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const username = document.getElementById("loginUser").value.trim().toLowerCase();
     const password = document.getElementById("loginPass").value;
 
-    const users = getUsers();
-    const found = users.find(u => u.username === username && u.password === password);
-    if (!found) {
-      return showAuthMsg("Maling username o password.", "error");
+    if (username !== OWNER_USER || password !== OWNER_PASS) {
+      return showAuthMsg("Maling username o password.");
     }
 
-    currentUser = { loft: found.loft, username: found.username };
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+    isLoggedIn = true;
+    sessionStorage.setItem(SESSION_KEY, "true");
     document.getElementById("authModal").classList.remove("open");
     e.target.reset();
     updateAuthUI();
   });
 
   document.getElementById("btnLogout").addEventListener("click", () => {
-    currentUser = null;
+    isLoggedIn = false;
     sessionStorage.removeItem(SESSION_KEY);
     updateAuthUI();
   });
@@ -800,6 +796,9 @@
 
     selectPigeon((found || pigeons[0]).ringNum);
     updateAuthUI();
+
+    document.getElementById("splashStatus").textContent = "Opening Pigeon ID...";
+    setTimeout(hideSplash, 1400);
   }
 
   function selectPigeon(ringNum) {
@@ -840,7 +839,7 @@
     document.getElementById("inGender").value = p.gender || "Male";
     document.getElementById("inHatchDate").value = p.hatchDate || "";
     document.getElementById("inColor").value = p.color || "";
-    document.getElementById("inOwner").value = p.owner || (currentUser ? currentUser.loft : "");
+    document.getElementById("inOwner").value = p.owner || "PRIMO LOFT";
     document.getElementById("inBloodline").value = p.bloodline || "";
     document.getElementById("inNotes").value = p.notes || "";
 
@@ -905,7 +904,7 @@
   });
 
   document.getElementById("btnSave").addEventListener("click", () => {
-    if (!currentUser) return alert("Kailangan naka-Sign In ka muna.");
+    if (!isLoggedIn) return alert("Kailangan naka-Log In ka muna.");
     const ringNum = document.getElementById("inRingNum").value.trim();
     if (!ringNum) return alert("Kailangan ng Ring Number!");
 
@@ -927,7 +926,7 @@
       gender: document.getElementById("inGender").value,
       hatchDate: document.getElementById("inHatchDate").value,
       color: document.getElementById("inColor").value.trim(),
-      owner: document.getElementById("inOwner").value.trim() || currentUser.loft,
+      owner: document.getElementById("inOwner").value.trim() || "PRIMO LOFT",
       bloodline: document.getElementById("inBloodline").value.trim(),
       notes: document.getElementById("inNotes").value.trim(),
       photo: currentPhoto,
@@ -949,7 +948,7 @@
     document.getElementById("inName").value = "";
     document.getElementById("inRing").value = "SVRPC";
     document.getElementById("inRingNum").value = "";
-    document.getElementById("inOwner").value = currentUser ? currentUser.loft : "PRIMO LOFT";
+    document.getElementById("inOwner").value = "PRIMO LOFT";
     document.getElementById("inColor").value = "";
     document.getElementById("inBloodline").value = "";
     document.getElementById("inNotes").value = "";
@@ -958,7 +957,7 @@
   });
 
   document.getElementById("btnDelete").addEventListener("click", () => {
-    if (!currentUser) return alert("Kailangan naka-Sign In ka muna.");
+    if (!isLoggedIn) return alert("Kailangan naka-Log In ka muna.");
     if (!confirm("Burahin ang kalapati na ito?")) return;
     pigeons = pigeons.filter(p => p.ringNum !== activeRingNum);
     localStorage.setItem(PIGEONS_KEY, JSON.stringify(pigeons));
