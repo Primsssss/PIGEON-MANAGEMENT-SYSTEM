@@ -491,7 +491,7 @@
     </div>
   </div>
 
-  <!-- FULL LOGO + OWNER LOG IN VIEW -->
+  <!-- FULL LOGO + OWNER LOG IN VIEW (Shown first when no ?id= is scanned) -->
   <div class="login-portal" id="loginPortal">
     <div class="portal-card">
       <div class="full-logo-frame">
@@ -508,6 +508,7 @@
       </p>
 
       <div class="portal-alert" id="portalAlert"></div>
+
       <div class="auth-msg" id="authMsg"></div>
 
       <form class="login-box" id="signInForm">
@@ -676,17 +677,14 @@
 
 <script>
   const MAX_PIGEONS = 100;
-  const SESSION_KEY = "primo_loft_session_v2";
+  const SESSION_KEY = "primo_loft_session";
   const LEGACY_LOCAL_KEY = "primo_loft_pigeons";
   const DB_NAME = "KalapatidsDB";
   const STORE_NAME = "pigeonsStore";
   const STORE_KEY = "allPigeons";
 
-  // Bagong Account (Naka-reset at malinis)
-  const OWNER_ACCOUNT = {
-    username: "primo",
-    password: "primo00123@"
-  };
+  const OWNER_USER = "primo";
+  const OWNER_PASS = "primo00123@";
 
   const FALLBACK_LOGO = "data:image/svg+xml;utf8," + encodeURIComponent(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420">
@@ -722,7 +720,7 @@
     e.currentTarget.src = NO_PHOTO_SVG;
   });
 
-  // --- INDEXEDDB STORAGE (Hindi nabubura ang saved pigeons) ---
+  // --- INDEXEDDB STORAGE (Supports large number of pigeons with photos) ---
   function openDB() {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, 1);
@@ -836,9 +834,9 @@
   document.getElementById("signInForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const username = document.getElementById("loginUser").value.trim().toLowerCase();
-    const password = document.getElementById("loginPass").value.trim();
+    const password = document.getElementById("loginPass").value;
 
-    if (username !== OWNER_ACCOUNT.username || password !== OWNER_ACCOUNT.password) {
+    if (username !== OWNER_USER || password !== OWNER_PASS) {
       return showAuthMsg("Maling username o password.");
     }
 
@@ -863,25 +861,23 @@
     const idbSaved = await readFromIDB();
     const legacySaved = localStorage.getItem(LEGACY_LOCAL_KEY);
 
-    if (Array.isArray(idbSaved) && idbSaved.length > 0) {
-      pigeons = idbSaved;
-    } else if (legacySaved) {
-      try {
+    try {
+      const res = await fetch("./pigeons.json?v=" + Date.now());
+      if (res.ok) {
+        pigeons = await res.json();
+      } else if (Array.isArray(idbSaved) && idbSaved.length > 0) {
+        pigeons = idbSaved;
+      } else if (legacySaved) {
         pigeons = JSON.parse(legacySaved);
-      } catch {
-        pigeons = [];
+      } else {
+        pigeons = fallbackData;
       }
-    }
-
-    if (!Array.isArray(pigeons) || pigeons.length === 0) {
-      try {
-        const res = await fetch("./pigeons.json?v=" + Date.now());
-        if (res.ok) {
-          pigeons = await res.json();
-        } else {
-          pigeons = fallbackData;
-        }
-      } catch {
+    } catch {
+      if (Array.isArray(idbSaved) && idbSaved.length > 0) {
+        pigeons = idbSaved;
+      } else if (legacySaved) {
+        pigeons = JSON.parse(legacySaved);
+      } else {
         pigeons = fallbackData;
       }
     }
