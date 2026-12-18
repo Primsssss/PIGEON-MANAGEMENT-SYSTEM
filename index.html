@@ -102,7 +102,7 @@
       color: #fff;
     }
 
-    /* Full Logo + Login View (First screen when no ?id= is scanned) */
+    /* Full Logo + Login / Sign Up View */
     .login-portal {
       display: flex;
       justify-content: center;
@@ -151,6 +151,33 @@
       line-height: 1.4;
     }
 
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+
+    .auth-tab {
+      border: none;
+      background: transparent;
+      padding: 8px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .auth-tab.active {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
     .portal-alert {
       font-size: 0.78rem;
       background: #eff6ff;
@@ -171,6 +198,10 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+    }
+
+    .login-box.hidden {
+      display: none;
     }
 
     .form-group {
@@ -209,6 +240,12 @@
       display: block;
       background: #fee2e2;
       color: #b91c1c;
+    }
+
+    .auth-msg.success {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
     }
 
     /* Digital Pigeon ID Card (Shown ONLY when a QR ?id= is scanned) */
@@ -491,7 +528,7 @@
     </div>
   </div>
 
-  <!-- FULL LOGO + OWNER LOG IN VIEW -->
+  <!-- FULL LOGO + LOGIN / SIGN UP VIEW -->
   <div class="login-portal" id="loginPortal">
     <div class="portal-card">
       <div class="full-logo-frame">
@@ -504,12 +541,18 @@
       </div>
 
       <p class="portal-sub">
-        Lalabas lang ang ID ng kalapati kapag na-scan ang QR code nito. Mag-log in sa ibaba para sa owner.
+        Lalabas lang ang ID ng kalapati kapag na-scan ang QR code nito. Mag-log in o gumawa ng account sa ibaba.
       </p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tabLogin">Log In</button>
+        <button type="button" class="auth-tab" id="tabSignUp">Sign Up</button>
+      </div>
 
       <div class="portal-alert" id="portalAlert"></div>
       <div class="auth-msg" id="authMsg"></div>
 
+      <!-- LOG IN FORM -->
       <form class="login-box" id="signInForm">
         <div class="form-group">
           <label for="loginUser">Username</label>
@@ -521,6 +564,25 @@
         </div>
         <button type="submit" class="btn btn-gold" style="padding:11px; margin-top:4px; font-size:0.88rem;">
           Log In
+        </button>
+      </form>
+
+      <!-- SIGN UP FORM -->
+      <form class="login-box hidden" id="signUpForm">
+        <div class="form-group">
+          <label for="regUser">New Username</label>
+          <input type="text" id="regUser" required placeholder="Hal: primo" autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="regPass">New Password</label>
+          <input type="password" id="regPass" required placeholder="Password" autocomplete="new-password" />
+        </div>
+        <div class="form-group">
+          <label for="regPassConfirm">Confirm Password</label>
+          <input type="password" id="regPassConfirm" required placeholder="Ulitin ang password" autocomplete="new-password" />
+        </div>
+        <button type="submit" class="btn btn-dark" style="padding:11px; margin-top:4px; font-size:0.88rem;">
+          Create Account
         </button>
       </form>
     </div>
@@ -676,17 +738,25 @@
 
 <script>
   const MAX_PIGEONS = 100;
-  const SESSION_KEY = "primo_loft_session_v2";
+  const SESSION_KEY = "kalapatids_session_user";
+  const ACCOUNTS_KEY = "kalapatids_accounts";
   const LEGACY_LOCAL_KEY = "primo_loft_pigeons";
   const DB_NAME = "KalapatidsDB";
   const STORE_NAME = "pigeonsStore";
   const STORE_KEY = "allPigeons";
 
-  // Bagong Account (Naka-reset at malinis)
-  const OWNER_ACCOUNT = {
-    username: "primo",
-    password: "primo00123@"
-  };
+  function loadAccounts() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(ACCOUNTS_KEY));
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveAccounts(list) {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+  }
 
   const FALLBACK_LOGO = "data:image/svg+xml;utf8," + encodeURIComponent(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420">
@@ -787,7 +857,7 @@
   let pigeons = [];
   let activeRingNum = "";
   let currentPhoto = "";
-  let isLoggedIn = sessionStorage.getItem(SESSION_KEY) === "true";
+  let currentUser = sessionStorage.getItem(SESSION_KEY) || "";
 
   const urlParams = new URLSearchParams(window.location.search);
   const scannedId = urlParams.get("id");
@@ -803,23 +873,40 @@
 
   document.getElementById("brandHome").addEventListener("click", () => {
     setIdCardVisible(false);
-    setPortalVisible(!isLoggedIn);
+    setPortalVisible(!currentUser);
   });
 
-  // --- AUTH LOGIC ---
-  function showAuthMsg(text) {
+  // --- AUTH TABS & LOGIC ---
+  function showAuthMsg(text, type = "error") {
     const el = document.getElementById("authMsg");
     el.textContent = text;
-    el.className = "auth-msg error";
+    el.className = `auth-msg ${type}`;
   }
+
+  function clearAuthMsg() {
+    document.getElementById("authMsg").className = "auth-msg";
+  }
+
+  function switchAuthTab(mode) {
+    clearAuthMsg();
+    const isLogin = mode === "login";
+    document.getElementById("tabLogin").classList.toggle("active", isLogin);
+    document.getElementById("tabSignUp").classList.toggle("active", !isLogin);
+    document.getElementById("signInForm").classList.toggle("hidden", !isLogin);
+    document.getElementById("signUpForm").classList.toggle("hidden", isLogin);
+  }
+
+  document.getElementById("tabLogin").addEventListener("click", () => switchAuthTab("login"));
+  document.getElementById("tabSignUp").addEventListener("click", () => switchAuthTab("signup"));
 
   function updateAuthUI() {
     const panel = document.getElementById("adminPanel");
     const badge = document.getElementById("userBadge");
     const btnLogout = document.getElementById("btnLogout");
 
-    if (isLoggedIn) {
+    if (currentUser) {
       panel.classList.add("unlocked");
+      badge.textContent = `👤 ${currentUser.toUpperCase()}`;
       badge.style.display = "inline-block";
       btnLogout.style.display = "inline-block";
       setPortalVisible(false);
@@ -833,24 +920,57 @@
     }
   }
 
+  document.getElementById("signUpForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const username = document.getElementById("regUser").value.trim().toLowerCase();
+    const password = document.getElementById("regPass").value;
+    const confirmPass = document.getElementById("regPassConfirm").value;
+
+    if (username.length < 3) {
+      return showAuthMsg("Ang username ay dapat hindi bababa sa 3 characters.");
+    }
+    if (password.length < 4) {
+      return showAuthMsg("Ang password ay dapat hindi bababa sa 4 characters.");
+    }
+    if (password !== confirmPass) {
+      return showAuthMsg("Hindi tugma ang password at confirm password.");
+    }
+
+    const accounts = loadAccounts();
+    if (accounts.some(acc => acc.username === username)) {
+      return showAuthMsg("May gumagamit na ng username na ito.");
+    }
+
+    accounts.push({ username, password });
+    saveAccounts(accounts);
+
+    e.target.reset();
+    switchAuthTab("login");
+    document.getElementById("loginUser").value = username;
+    showAuthMsg(`Account "${username}" nagawa na! Pwede ka nang mag-Log In.`, "success");
+  });
+
   document.getElementById("signInForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const username = document.getElementById("loginUser").value.trim().toLowerCase();
-    const password = document.getElementById("loginPass").value.trim();
+    const password = document.getElementById("loginPass").value;
 
-    if (username !== OWNER_ACCOUNT.username || password !== OWNER_ACCOUNT.password) {
-      return showAuthMsg("Maling username o password.");
+    const accounts = loadAccounts();
+    const match = accounts.find(acc => acc.username === username && acc.password === password);
+
+    if (!match) {
+      return showAuthMsg("Maling username o password. Kung wala ka pang account, mag-Sign Up muna.");
     }
 
-    document.getElementById("authMsg").className = "auth-msg";
-    isLoggedIn = true;
-    sessionStorage.setItem(SESSION_KEY, "true");
+    clearAuthMsg();
+    currentUser = match.username;
+    sessionStorage.setItem(SESSION_KEY, currentUser);
     e.target.reset();
     updateAuthUI();
   });
 
   document.getElementById("btnLogout").addEventListener("click", () => {
-    isLoggedIn = false;
+    currentUser = "";
     sessionStorage.removeItem(SESSION_KEY);
     updateAuthUI();
     if (!scannedId) {
@@ -902,13 +1022,13 @@
         setPortalVisible(false);
       } else {
         setIdCardVisible(false);
-        setPortalVisible(!isLoggedIn);
+        setPortalVisible(!currentUser);
         alertBox.textContent = `Walang nahanap na record para sa Ring ID "${scannedId}".`;
         alertBox.classList.add("show");
       }
     } else {
       setIdCardVisible(false);
-      setPortalVisible(!isLoggedIn);
+      setPortalVisible(!currentUser);
     }
 
     updateAuthUI();
@@ -1022,7 +1142,7 @@
   });
 
   document.getElementById("btnSave").addEventListener("click", async () => {
-    if (!isLoggedIn) return alert("Kailangan naka-Log In ka muna.");
+    if (!currentUser) return alert("Kailangan naka-Log In ka muna.");
     const ringNum = document.getElementById("inRingNum").value.trim();
     if (!ringNum) return alert("Kailangan ng Ring Number!");
 
@@ -1094,7 +1214,7 @@
   });
 
   document.getElementById("btnDelete").addEventListener("click", async () => {
-    if (!isLoggedIn) return alert("Kailangan naka-Log In ka muna.");
+    if (!currentUser) return alert("Kailangan naka-Log In ka muna.");
     if (!confirm("Burahin ang kalapati na ito?")) return;
     pigeons = pigeons.filter(p => p.ringNum !== activeRingNum);
     await writeToIDB(pigeons);
