@@ -491,7 +491,7 @@
     </div>
   </div>
 
-  <!-- FULL LOGO + OWNER LOG IN VIEW (Shown first when no ?id= is scanned) -->
+  <!-- FULL LOGO + OWNER LOG IN VIEW -->
   <div class="login-portal" id="loginPortal">
     <div class="portal-card">
       <div class="full-logo-frame">
@@ -508,7 +508,6 @@
       </p>
 
       <div class="portal-alert" id="portalAlert"></div>
-
       <div class="auth-msg" id="authMsg"></div>
 
       <form class="login-box" id="signInForm">
@@ -677,14 +676,17 @@
 
 <script>
   const MAX_PIGEONS = 100;
-  const SESSION_KEY = "primo_loft_session";
+  const SESSION_KEY = "primo_loft_session_v2";
   const LEGACY_LOCAL_KEY = "primo_loft_pigeons";
   const DB_NAME = "KalapatidsDB";
   const STORE_NAME = "pigeonsStore";
   const STORE_KEY = "allPigeons";
 
-  const OWNER_USER = "primo";
-  const OWNER_PASS = "primo00123@";
+  // Bagong Account (Naka-reset at malinis)
+  const OWNER_ACCOUNT = {
+    username: "primo",
+    password: "primo00123@"
+  };
 
   const FALLBACK_LOGO = "data:image/svg+xml;utf8," + encodeURIComponent(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420">
@@ -720,7 +722,7 @@
     e.currentTarget.src = NO_PHOTO_SVG;
   });
 
-  // --- INDEXEDDB STORAGE (Supports large number of pigeons with photos) ---
+  // --- INDEXEDDB STORAGE (Hindi nabubura ang saved pigeons) ---
   function openDB() {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, 1);
@@ -834,4 +836,292 @@
   document.getElementById("signInForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const username = document.getElementById("loginUser").value.trim().toLowerCase();
-    const password = document.getElementById("loginPass").value;
+    const password = document.getElementById("loginPass").value.trim();
+
+    if (username !== OWNER_ACCOUNT.username || password !== OWNER_ACCOUNT.password) {
+      return showAuthMsg("Maling username o password.");
+    }
+
+    document.getElementById("authMsg").className = "auth-msg";
+    isLoggedIn = true;
+    sessionStorage.setItem(SESSION_KEY, "true");
+    e.target.reset();
+    updateAuthUI();
+  });
+
+  document.getElementById("btnLogout").addEventListener("click", () => {
+    isLoggedIn = false;
+    sessionStorage.removeItem(SESSION_KEY);
+    updateAuthUI();
+    if (!scannedId) {
+      setPortalVisible(true);
+    }
+  });
+
+  // --- PIGEON DATA LOGIC ---
+  async function initData() {
+    const idbSaved = await readFromIDB();
+    const legacySaved = localStorage.getItem(LEGACY_LOCAL_KEY);
+
+    if (Array.isArray(idbSaved) && idbSaved.length > 0) {
+      pigeons = idbSaved;
+    } else if (legacySaved) {
+      try {
+        pigeons = JSON.parse(legacySaved);
+      } catch {
+        pigeons = [];
+      }
+    }
+
+    if (!Array.isArray(pigeons) || pigeons.length === 0) {
+      try {
+        const res = await fetch("./pigeons.json?v=" + Date.now());
+        if (res.ok) {
+          pigeons = await res.json();
+        } else {
+          pigeons = fallbackData;
+        }
+      } catch {
+        pigeons = fallbackData;
+      }
+    }
+
+    if (!Array.isArray(pigeons) || pigeons.length === 0) pigeons = fallbackData;
+    if (pigeons.length > MAX_PIGEONS) pigeons = pigeons.slice(0, MAX_PIGEONS);
+
+    await writeToIDB(pigeons);
+    selectPigeon(pigeons[0].ringNum);
+
+    const alertBox = document.getElementById("portalAlert");
+
+    if (scannedId) {
+      const found = pigeons.find(p => p.ringNum === scannedId);
+      if (found) {
+        selectPigeon(found.ringNum);
+        setIdCardVisible(true);
+        setPortalVisible(false);
+      } else {
+        setIdCardVisible(false);
+        setPortalVisible(!isLoggedIn);
+        alertBox.textContent = `Walang nahanap na record para sa Ring ID "${scannedId}".`;
+        alertBox.classList.add("show");
+      }
+    } else {
+      setIdCardVisible(false);
+      setPortalVisible(!isLoggedIn);
+    }
+
+    updateAuthUI();
+  }
+
+  function selectPigeon(ringNum) {
+    const p = pigeons.find(item => item.ringNum === ringNum);
+    if (!p) return;
+    activeRingNum = p.ringNum;
+    currentPhoto = p.photo || "";
+
+    document.getElementById("viewOwner").textContent = p.owner || "PRIMO LOFT";
+    document.getElementById("viewRingBadge").textContent = p.ring || "RING";
+    document.getElementById("viewName").textContent = p.name || "UNNAMED";
+    document.getElementById("viewRingFull").textContent = `${p.ring || ""} • ${p.ringNum || ""}`;
+    document.getElementById("viewGender").textContent = p.gender || "—";
+    document.getElementById("viewHatchDate").textContent = p.hatchDate || "—";
+    document.getElementById("viewColor").textContent = p.color || "—";
+    document.getElementById("viewBloodline").textContent = p.bloodline || "—";
+    document.getElementById("viewNotes").textContent = p.notes || "—";
+    document.getElementById("viewIdTag").textContent = `ID: ${p.ringNum}`;
+    document.getElementById("viewPhoto").src = p.photo || NO_PHOTO_SVG;
+
+    const raceBody = document.getElementById("viewRaceBody");
+    if (!p.races || p.races.length === 0) {
+      raceBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#94a3b8;">No race records yet.</td></tr>`;
+    } else {
+      raceBody.innerHTML = p.races.map(r => `
+        <tr>
+          <td>${r.date || "-"}</td>
+          <td>${r.location || "-"}</td>
+          <td>${r.distance || "-"}</td>
+          <td><strong>${r.position || "-"}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("inName").value = p.name || "";
+    document.getElementById("inRing").value = p.ring || "";
+    document.getElementById("inRingNum").value = p.ringNum || "";
+    document.getElementById("inGender").value = p.gender || "Male";
+    document.getElementById("inHatchDate").value = p.hatchDate || "";
+    document.getElementById("inColor").value = p.color || "";
+    document.getElementById("inOwner").value = p.owner || "PRIMO LOFT";
+    document.getElementById("inBloodline").value = p.bloodline || "";
+    document.getElementById("inNotes").value = p.notes || "";
+    document.getElementById("inPhoto").value = "";
+
+    const baseUrl = window.location.origin + window.location.pathname;
+    document.getElementById("qrUrlInput").value = `${baseUrl}?id=${encodeURIComponent(p.ringNum)}`;
+
+    renderRaceEditor(p.races || []);
+    renderPills();
+  }
+
+  function renderPills() {
+    document.getElementById("pigeonCountLabel").textContent =
+      `Saved: ${pigeons.length} / ${MAX_PIGEONS} pigeons`;
+
+    const container = document.getElementById("pigeonPills");
+    container.innerHTML = pigeons.map(p => `
+      <button type="button" class="pill ${p.ringNum === activeRingNum ? 'active' : ''}" onclick="selectPigeon('${p.ringNum.replace(/'/g, "\\'")}')">
+        ${p.name} (${p.ringNum})
+      </button>
+    `).join("");
+  }
+
+  function renderRaceEditor(races) {
+    const el = document.getElementById("raceEditor");
+    el.innerHTML = "";
+    races.forEach(r => addRaceEditRow(r));
+  }
+
+  function addRaceEditRow(r = { date: "", location: "", distance: "", position: "", remarks: "" }) {
+    const div = document.createElement("div");
+    div.className = "race-edit-row";
+    div.innerHTML = `
+      <input type="date" class="re-date" value="${r.date || ""}">
+      <input type="text" class="re-loc" placeholder="Race / Location" value="${r.location || ""}">
+      <input type="text" class="re-dist" placeholder="Distance" value="${r.distance || ""}">
+      <input type="text" class="re-pos" placeholder="Pos" value="${r.position || ""}">
+      <input type="text" class="re-rem" placeholder="Remarks" value="${r.remarks || ""}">
+      <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">×</button>
+    `;
+    document.getElementById("raceEditor").appendChild(div);
+  }
+
+  document.getElementById("btnAddRace").addEventListener("click", () => addRaceEditRow());
+
+  document.getElementById("inPhoto").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const max = 260;
+        let w = img.width, h = img.height;
+        if (w > h && w > max) { h *= max / w; w = max; }
+        else if (h > max) { w *= max / h; h = max; }
+        canvas.width = Math.round(w);
+        canvas.height = Math.round(h);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        currentPhoto = canvas.toDataURL("image/jpeg", 0.65);
+        document.getElementById("viewPhoto").src = currentPhoto;
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById("btnSave").addEventListener("click", async () => {
+    if (!isLoggedIn) return alert("Kailangan naka-Log In ka muna.");
+    const ringNum = document.getElementById("inRingNum").value.trim();
+    if (!ringNum) return alert("Kailangan ng Ring Number!");
+
+    const races = [];
+    document.querySelectorAll(".race-edit-row").forEach(row => {
+      races.push({
+        date: row.querySelector(".re-date").value,
+        location: row.querySelector(".re-loc").value,
+        distance: row.querySelector(".re-dist").value,
+        position: row.querySelector(".re-pos").value,
+        remarks: row.querySelector(".re-rem").value
+      });
+    });
+
+    const data = {
+      ringNum,
+      name: document.getElementById("inName").value.trim() || "UNNAMED",
+      ring: document.getElementById("inRing").value.trim() || "RING",
+      gender: document.getElementById("inGender").value,
+      hatchDate: document.getElementById("inHatchDate").value,
+      color: document.getElementById("inColor").value.trim(),
+      owner: document.getElementById("inOwner").value.trim() || "PRIMO LOFT",
+      bloodline: document.getElementById("inBloodline").value.trim(),
+      notes: document.getElementById("inNotes").value.trim(),
+      photo: currentPhoto,
+      races
+    };
+
+    const existingIndex = pigeons.findIndex(p => p.ringNum === ringNum);
+    const activeIndex = activeRingNum ? pigeons.findIndex(p => p.ringNum === activeRingNum) : -1;
+
+    if (existingIndex > -1) {
+      pigeons[existingIndex] = data;
+    } else if (activeIndex > -1) {
+      pigeons[activeIndex] = data;
+    } else {
+      if (pigeons.length >= MAX_PIGEONS) {
+        return alert(`Naabot na ang maximum na ${MAX_PIGEONS} kalapati.`);
+      }
+      pigeons.push(data);
+    }
+
+    const ok = await writeToIDB(pigeons);
+    if (ok) {
+      selectPigeon(ringNum);
+      alert(`Na-save na ang ${data.name} (${pigeons.length}/${MAX_PIGEONS}). I-click ang 'Download pigeons.json' para i-upload sa GitHub.`);
+    }
+  });
+
+  document.getElementById("btnNew").addEventListener("click", () => {
+    if (pigeons.length >= MAX_PIGEONS) {
+      return alert(`Hanggang ${MAX_PIGEONS} kalapati lang ang pwede i-save.`);
+    }
+    activeRingNum = "";
+    currentPhoto = "";
+    document.getElementById("inName").value = "";
+    document.getElementById("inRing").value = "SVRPC";
+    document.getElementById("inRingNum").value = "";
+    document.getElementById("inGender").value = "Male";
+    document.getElementById("inHatchDate").value = "";
+    document.getElementById("inColor").value = "";
+    document.getElementById("inOwner").value = "PRIMO LOFT";
+    document.getElementById("inBloodline").value = "";
+    document.getElementById("inNotes").value = "";
+    document.getElementById("inPhoto").value = "";
+    document.getElementById("viewPhoto").src = NO_PHOTO_SVG;
+    renderRaceEditor([]);
+    document.getElementById("inName").focus();
+  });
+
+  document.getElementById("btnDelete").addEventListener("click", async () => {
+    if (!isLoggedIn) return alert("Kailangan naka-Log In ka muna.");
+    if (!confirm("Burahin ang kalapati na ito?")) return;
+    pigeons = pigeons.filter(p => p.ringNum !== activeRingNum);
+    await writeToIDB(pigeons);
+    if (pigeons.length > 0) {
+      selectPigeon(pigeons[0].ringNum);
+    } else {
+      document.getElementById("btnNew").click();
+      renderPills();
+    }
+  });
+
+  document.getElementById("btnExport").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(pigeons, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "pigeons.json";
+    a.click();
+  });
+
+  function copyQrUrl() {
+    const input = document.getElementById("qrUrlInput");
+    input.select();
+    navigator.clipboard.writeText(input.value);
+    alert("Na-copy na ang link! I-paste mo na ito sa QRCode Monkey.");
+  }
+
+  initData();
+</script>
+</body>
+</html>
